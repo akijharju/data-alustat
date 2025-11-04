@@ -7,7 +7,7 @@ from pathlib import Path
 
 def parse_args():
     args = argparse.ArgumentParser()
-    args.add_argument("--startdate", "-s", type=str, required=True)
+    args.add_argument("--start_date", "-s", type=str, required=True)
     args.add_argument("--end_date", type=str, default=None)
     args.add_argument("--trucks", "-t", type=int, nargs="+", required=True)
     args.add_argument("--dry-run", action="store_true")
@@ -18,15 +18,15 @@ def generate_dates(start_date: str, end_date: str|None) -> tuple[datetime.date, 
     start_dt = datetime.date.fromisoformat(start_date)
 
     if end_date is None:
-        end_date = datetime.date.today() - datetime.timedelta(days=1)
+        end_dt = datetime.date.today() - datetime.timedelta(days=1)
     else:
         end_dt = datetime.date.fromisoformat(end_date)
 
     return start_dt, end_dt
 
 def create_directories(trucks: list[int]):
-    PROJECT_DIR = Path(__file__).absolute().parent.parent
-    STAGING_ROOT = PROJECT_DIR / "data" / "lake" / "staging" / "vr"
+    PROJECT_DIR = Path(__file__).absolute().parent.parent.parent
+    STAGING_ROOT = PROJECT_DIR / "data" / "lake" / "staging" / "jaateloauto"
     STAGING_ROOT.mkdir(parents=True, exist_ok=True)
 
     for truck in trucks:
@@ -35,7 +35,7 @@ def create_directories(trucks: list[int]):
 
     return STAGING_ROOT
 
-def setup_date_truck_generator(trucks: list(int), start_date: datetime.date, end_date: datetime.date):
+def setup_date_truck_generator(trucks: list[int], start_date: datetime.date, end_date: datetime.date):
     n_days_gen = range((end_date - start_date).days + 1)
     list_of_dates = [start_date + datetime.timedelta(days=i) for i in n_days_gen]
     return product(list_of_dates, trucks)
