@@ -3,6 +3,8 @@ __pycache__/
 
 # Raw data lake
 data/lake/staging/**/*
+!data/lake/staging/csvtest
+!data/lake/staging/csvtest/*.csv
 
 # Warehouse
 *.duckdb

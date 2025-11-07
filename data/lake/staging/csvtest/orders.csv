@@ -1,0 +1,6 @@
+id,customer_id,product,quantity
+1,1,Widget A,4
+2,2,Widget B,2
+3,1,Widget C,1
+4,3,Widget D,5
+5,2,Widget A,42
