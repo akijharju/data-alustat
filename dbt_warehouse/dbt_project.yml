@@ -37,5 +37,7 @@ models:
     bronze:
       csvtest:
         +materialized: table
+      jaateloauto:
+        +materialized: table
       +schema: bronze
       +tags: ['bronze']

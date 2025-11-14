@@ -1,0 +1,28 @@
+
+version: 2
+models:
+  - name: jaateloauto_api
+    description: |
+      Jäätelöauto truck data. Each row contains one truck's
+      data from one day from the same truck operator.
+    columns:
+      - name: sk_jaateloauto
+        description: |
+          The surrogate key for this table. Hashed from
+          truckId, departureDate and operatorId.
+      - name: truckId
+        description: "The ID of the truck"
+      - name: departureDate
+        description: "The date and time of the departure"
+      - name: operatorId
+        description: "The ID of the operator"
+      - name: operatorFullname
+        description: "The full name of the operator"
+      - name: runningCurrently
+        description: "Is the truck running currently"
+      - name: version
+        description: "The version of the data"
+      - name: timetableType
+        description: "The type of the timetable"
+      - name: timetableRows
+        description: "The rows of the timetable as JSON[] array"
