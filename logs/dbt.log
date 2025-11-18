@@ -46,3 +46,19 @@ Runtime Error
 [0m17:52:03.243487 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7d83ec9728a0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7d83ece85c70>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7d83eee7a360>]}
 [0m17:52:03.243729 [debug] [MainThread]: Flushing usage events
 [0m17:52:03.706943 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m21:43:07.697760 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4afb60500>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4ae6efe00>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4ae2a0ef0>]}
+
+
+============================== 21:43:07.701152 | 8f68c862-1da5-4467-b0ac-c940dcce7f16 ==============================
+[0m21:43:07.701152 [info ] [MainThread]: Running with dbt=1.10.13
+[0m21:43:07.701637 [debug] [MainThread]: running dbt with arguments {'send_anonymous_usage_stats': 'True', 'write_json': 'True', 'fail_fast': 'False', 'indirect_selection': 'eager', 'use_colors': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'log_format': 'default', 'target_path': 'None', 'debug': 'False', 'printer_width': '80', 'static_parser': 'True', 'partial_parse': 'True', 'log_cache_events': 'False', 'log_path': 'logs', 'warn_error': 'None', 'invocation_command': 'dbt run', 'introspect': 'True', 'use_experimental_parser': 'False', 'version_check': 'True', 'quiet': 'False', 'profiles_dir': '/home/akiharju/.dbt', 'cache_selected_only': 'False', 'no_print': 'None', 'empty': 'False'}
+[0m21:43:07.702113 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /home/akiharju/code/2025-2026/data-alustat/akiharju/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m21:43:07.702646 [debug] [MainThread]: Resource report: {"command_name": "run", "command_success": false, "command_wall_clock_time": 0.041224588, "process_in_blocks": "62776", "process_kernel_time": 0.124597, "process_mem_max_rss": "97416", "process_out_blocks": "16", "process_user_time": 0.750648}
+[0m21:43:07.703088 [debug] [MainThread]: Command `dbt run` failed at 21:43:07.703001 after 0.04 seconds
+[0m21:43:07.703389 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4ae16e570>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4adb5e2d0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72c4ae0a5c40>]}
+[0m21:43:07.703698 [debug] [MainThread]: Flushing usage events
+[0m21:43:08.205287 [debug] [MainThread]: An error was encountered while trying to flush usage events

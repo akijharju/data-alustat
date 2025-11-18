@@ -41,3 +41,8 @@ models:
         +materialized: table
       +schema: bronze
       +tags: ['bronze']
+    silver:
+      jaateloauto:
+        +materialized: table
+      +schema: silver
+      +tags: ['silver']
