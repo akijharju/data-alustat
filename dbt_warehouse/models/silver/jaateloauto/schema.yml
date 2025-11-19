@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: d_truck
+    description: "Dimension table for truck information with operator details and time ranges"
+    columns:
+      - name: truck_id
+        description: The truck identifier. Natural key.
+        data_tests:
+          - not_null
+          - unique
+      - name: operator_id
+        description: "The operator identifier"
+        data_tests:
+          - accepted_values:
+              values: [1]
+      - name: operator_full_name
+        description: "Full name of the truck operator"
+        data_tests:
+          - accepted_values:
+              values: ['Jäätelöauto']
+      - name: timetable_type
+        description: "Type of timetable. Regular or something else."
+        data_tests:
+          - accepted_values:
+              values: ['REGULAR']
+      - name: earliest_stop_time
+        description: "Earliest stop time for this truck"
+        data_tests:
+          - not_null
+      - name: latest_stop_time
+        description: "Latest stop time for this truck"
+        data_tests:
+          - not_null
+
+  - name: f_stop
+    description: "Fact table for truck stop events with arrival and departure details"
+    columns:
+      - name: sk_stop
+        description: |
+          Surrogate key for the stop event. Hashed
+          from truck_id, departure_date, operator_id and stop_id.
+        data_tests:
+          - unique
+          - not_null
+      - name: truck_id
+        description: "The truck identifier"
+      - name: scheduled_arrival_time
+        description: "Scheduled arrival time at the stop"
+      - name: actual_arrival_time
+        description: "Actual arrival time at the stop"
+      - name: arrival_delay_minutes
+        description: "Delay in minutes for arrival"
+      - name: scheduled_departure_time
+        description: "Scheduled departure time from the stop"
+      - name: actual_departure_time
+        description: "Actual departure time from the stop"
+      - name: departure_delay_minutes
+        description: "Delay in minutes for departure"
+      - name: lateness_causes
+        description: "Comma-separated list of lateness causes."
+
+  - name: jaateloauto_timetable
+    description: "Timetable data for ice cream trucks with stop details and timing information"
+    columns:
+      - name: sk_jaateloauto_timetable
+        description: | 
+          Surrogate key for the timetable entry. Hashed
+          from sk_jaateloauto, stop_id, and stop_direction
+        data_tests:
+          - unique
+          - not_null
+      - name: truck_id
+        description: "The truck identifier"
+      - name: departure_date
+        description: "Date of departure"
+      - name: operator_id
+        description: "The operator identifier"
+      - name: operator_full_name
+        description: "Full name of the truck operator"
+      - name: timetable_type
+        description: "Type of timetable"
+        data_tests:
+          - accepted_values:
+              values: ['REGULAR']
+      - name: stop_name
+        description: "Name of the stop location"
+      - name: stop_direction
+        description: "Direction of the stop (ARRIVAL or DEPARTURE)"
+        data_tests:
+          - accepted_values:
+              values: ['ARRIVAL', 'DEPARTURE']
+      - name: stop_id
+        description: "Identifier for the stop location"
+        data_tests:
+          - not_null
+      - name: scheduled_time
+        description: "Scheduled time for the stop"
+      - name: actual_time
+        description: "Actual time for the stop"
+      - name: difference_in_minutes
+        description: "Difference between scheduled and actual time in minutes"
+      - name: lateness_causes
+        description: "JSON array of lateness causes"

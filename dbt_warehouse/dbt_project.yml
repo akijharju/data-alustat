@@ -46,3 +46,8 @@ models:
         +materialized: table
       +schema: silver
       +tags: ['silver']
+    gold:
+      jaateloauto:
+        +materialized: table
+      +schema: gold
+      +tags: ['gold']
