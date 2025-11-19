@@ -35,6 +35,6 @@ defined AS (
 SELECT
   {{ dbt_utils.generate_surrogate_key(
     ['sk_jaateloauto', 'stop_id', 'stop_direction']
-  ) }} as sk_jaateloauto,
+  ) }} as sk_jaateloauto_timetable,
   * EXCLUDE (sk_jaateloauto)
 FROM defined
