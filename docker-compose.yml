@@ -14,7 +14,7 @@ services:
       # WSL2 file system.)
       #
       # In in Linux/macOS, you would:
-      - ./bi/workspace:/evidence-workspace
+      # - ./bi/workspace:/evidence-workspace
       - evidence_node_modules:/evidence-workspace/node_modules
     develop:
       watch:
