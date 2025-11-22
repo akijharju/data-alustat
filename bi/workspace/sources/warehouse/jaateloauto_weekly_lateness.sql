@@ -1,0 +1,1 @@
+select * from dev_gold.jaateloauto_weekly_lateness
