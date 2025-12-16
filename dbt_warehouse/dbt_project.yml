@@ -34,20 +34,36 @@ models:
     # Config indicated by + and applies to all files under models/example/
     example:
       +materialized: view
+
     bronze:
-      csvtest:
-        +materialized: table
-      jaateloauto:
-        +materialized: table
-      +schema: bronze
+      +materialized: table
       +tags: ['bronze']
+
+      csvtest:
+        +schema: bronze
+
+      jaateloauto:
+        +schema: bronze_jaateloauto
+
+      vr:
+        +schema: bronze_vr
+
     silver:
-      jaateloauto:
-        +materialized: table
-      +schema: silver
+      +materialized: table
       +tags: ['silver']
-    gold:
+
       jaateloauto:
-        +materialized: table
-      +schema: gold
+        +schema: silver_jaateloauto
+
+      vr:
+        +schema: silver_vr
+
+    gold:
+      +materialized: table
       +tags: ['gold']
+
+      jaateloauto:
+        +schema: gold_jaateloauto
+
+      vr:
+        +schema: gold_vr

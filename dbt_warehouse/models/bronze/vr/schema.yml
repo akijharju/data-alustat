@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: vr_raw
+    description: >
+      Bronze-level raw VR train data loaded directly from staging JSON files
+      (live_trains.json). One row per train record as returned by the API.
+      timeTableRows is kept as a raw JSON array for later expansion.
+
+    columns:
+      - name: sk_vr_train
+        description: >
+          Surrogate key for the train record. Hashed from trainNumber, departureDate,
+          and operatorShortCode. Technical identifier for joins.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: trainNumber
+        description: Train number (natural identifier from API).
+        data_tests:
+          - not_null
+
+      - name: departureDate
+        description: Service date of the train.
+        data_tests:
+          - not_null
+
+      - name: trainType
+        description: Train type code (e.g. IC, P, S).
+
+      - name: trainCategory
+        description: Train category (e.g. Long-distance, Commuter).
+
+      - name: operatorShortCode
+        description: Operator short code (e.g. vr).
+        data_tests:
+          - not_null
+
+      - name: commuterLineID
+        description: Commuter line identifier (local traffic).
+
+      - name: runningCurrently
+        description: >
+          Boolean flag indicating whether the train was running at the time of data collection.
+
+      - name: cancelled
+        description: >
+          Boolean flag indicating whether the train was cancelled.
+
+      - name: version
+        description: Version number of the train record from the API (useful for dedup/debug).
+
+      - name: timeTableRows
+        description: >
+          Raw JSON array of timetable rows. Each element represents an ARRIVAL or DEPARTURE
+          event at a station.
