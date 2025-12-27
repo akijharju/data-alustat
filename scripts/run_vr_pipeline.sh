@@ -16,7 +16,7 @@ echo "📂 Project Root: $PROJECT_ROOT"
 echo "----------------------------------------"
 echo "📥 Step 1: Data Ingestion (Rolling Window)"
 echo "----------------------------------------"
-# Runs with defaults: last 14 days fetch, cleanup >14 days old
+# Runs with defaults: last 30 days fetch, cleanup >30 days old
 uv run src/ingestor/vr_ingestor.py
 
 echo "----------------------------------------"
@@ -25,6 +25,7 @@ echo "----------------------------------------"
 cd "$PROJECT_ROOT/dbt_warehouse"
 uv run dbt run
 uv run dbt test
+uv run dbt docs generate
 
 echo "----------------------------------------"
 echo "📊 Step 3: Start/Update Evidence (Docker)"
@@ -35,5 +36,6 @@ docker compose up -d
 
 echo "========================================"
 echo "✅ Pipeline Completed Successfully!"
-echo "   Evidence is running at http://localhost:3000 (usually)"
+echo "   Evidence is running at http://localhost:3000"
+echo "   dbt docs (nginx) is running at http://localhost:8082"
 echo "========================================"
