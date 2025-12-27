@@ -4,6 +4,17 @@ title: Oma Reittityökalu
 
 # Asemakohtainen täsmällisyys
 
+<Grid cols={1}>
+  <Dropdown
+    name="days"
+    title="Aikaväli"
+    data={day_ranges}
+    value="days"
+    label="label"
+    defaultValue={30}
+  />
+</Grid>
+
 <Grid cols={2}>
   <Dropdown
     name="from_station"
@@ -23,6 +34,13 @@ title: Oma Reittityökalu
   />
 </Grid>
 
+```day_ranges
+select 7 as days, 'Viimeiset 7 päivää' as label
+union all select 14 as days, 'Viimeiset 14 päivää'
+union all select 30 as days, 'Viimeiset 30 päivää'
+order by days
+```
+
 ```stations
 select 'HKI' as station_code, 'Helsinki' as label
 union all select 'TPE', 'Tampere'
@@ -31,8 +49,6 @@ union all select 'OL', 'Oulu'
 union all select 'TKU', 'Turku'
 union all select 'JY', 'Jyväskylä'
 union all select 'LH', 'Lahti'
-union all select 'RI', 'Riihimäki'
-union all select 'PSL', 'Pasila'
 order by label
 ```
 
@@ -45,21 +61,23 @@ select
     CAST(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END AS DOUBLE) as departure_delay_minutes,
     scheduled_arrival,
     stops_in_between
-from warehouse.g_commuter_routes_vr
+from warehouse.f_commuter_routes_vr
+-- Filter by selected stations and rolling window.
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
-  and departure_date >= current_date - interval '30' day
+  and departure_date >= current_date - interval '${inputs.days.value}' day
 order by scheduled_departure desc
 ```
 
 ```kpi_stats
 select 
     count(*) as total_trains,
+    -- Negative delays are treated as on-time (0).
     avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END)::double as avg_delay_minutes
-from warehouse.g_commuter_routes_vr
+from warehouse.f_commuter_routes_vr
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
-  and departure_date >= current_date - interval '30' day
+  and departure_date >= current_date - interval '${inputs.days.value}' day
 ```
 
 > **💡 Vinkki**: Käytä tätä työkalua parhaan matkustusajan löytämiseen. "Luotettavimmat" lista näyttää junat, jotka ovat lähes aina sekunnalleen ajallaan. "Vältä näitä" paljastaa ne yksittäiset junavuorot, jotka kerryttävät eniten myöhästymisiä.
@@ -90,11 +108,12 @@ where from_station = '${inputs.from_station.value}'
 select 
     -- scheduled_departure now contains automatic local time conversion (DST aware) from the gold model
     hour(scheduled_departure) as departure_hour,
+    -- Average delay by hour for the selected corridor.
     avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END) as avg_delay
-from warehouse.g_commuter_routes_vr
+from warehouse.f_commuter_routes_vr
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
-  and departure_date >= current_date - interval '30' day
+  and departure_date >= current_date - interval '${inputs.days.value}' day
 group by 1
 order by 1
 ```
@@ -115,12 +134,13 @@ order by 1
 select 
     train_type_code || ' ' || CAST(train_number AS INTEGER) as train_name,
     count(*) as trips,
+    -- Clamp early arrivals to 0 for reliability ranking.
     avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END) as avg_delay,
     max(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END) as max_delay
-from warehouse.g_commuter_routes_vr
+from warehouse.f_commuter_routes_vr
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
-  and departure_date >= current_date - interval '30' day
+  and departure_date >= current_date - interval '${inputs.days.value}' day
 group by 1
 having count(*) >= 3
 order by avg_delay asc, trips desc
@@ -131,12 +151,13 @@ limit 10
 select 
     train_type_code || ' ' || CAST(train_number AS INTEGER) as train_name,
     count(*) as trips,
+    -- Same metric as best_trains but ordered descending.
     avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END) as avg_delay,
     max(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END) as max_delay
-from warehouse.g_commuter_routes_vr
+from warehouse.f_commuter_routes_vr
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
-  and departure_date >= current_date - interval '30' day
+  and departure_date >= current_date - interval '${inputs.days.value}' day
 group by 1
 having count(*) >= 3
 order by avg_delay desc, trips desc
@@ -152,6 +173,7 @@ limit 10
       yAxisTitle="Viive (min)"
       swapXY=true
       sort=avg_delay
+      sortOrder=asc
   />
 
   <BarChart 
@@ -162,6 +184,7 @@ limit 10
       yAxisTitle="Viive (min)"
       swapXY=true
       sort=avg_delay
+      sortOrder=desc
   />
 </Grid>
 

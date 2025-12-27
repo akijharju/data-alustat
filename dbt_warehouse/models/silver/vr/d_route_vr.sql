@@ -2,6 +2,10 @@
 -- Dimension for routes.
 -- Contains distinct route names derived from the raw data logic.
 
+/*
+    CTE: raw_routes
+    Goal: Keep only the timetable array for route classification.
+*/
 WITH raw_routes AS (
     SELECT 
         timeTableRows
@@ -9,40 +13,31 @@ WITH raw_routes AS (
     WHERE cancelled = FALSE
 ),
 
+/*
+    CTE: parsed_routes
+    Goal: Extract station codes from timetable rows.
+*/
 parsed_routes AS (
     SELECT
+        -- Extract only station codes to keep routing logic focused.
         list_transform(timeTableRows, x -> json_extract_string(x, '$.stationShortCode')) as station_codes
     FROM raw_routes
 ),
 
+/*
+    CTE: distinct_route_names
+    Goal: Produce unique Tampere-centric route labels for the demo scope.
+*/
 distinct_route_names AS (
     SELECT DISTINCT
+        -- Route classification is rule-based and prioritized by distance.
         CASE 
-            -- Long distance (Priority 1)
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'OL') THEN 'Helsinki-Oulu'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'ROI') THEN 'Helsinki-Rovaniemi'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'TKU') THEN 'Helsinki-Turku'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'KUP') THEN 'Helsinki-Turku' -- Kupittaa
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'JNS') THEN 'Helsinki-Joensuu'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'KV')  THEN 'Helsinki-Kouvola'
-            
-            -- Cross-country (Priority 2)
-            WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'PRI') THEN 'Tampere-Pori'
-            WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'JY') THEN 'Tampere-Jyväskylä'
-            
-            -- Mid distance / Core (Priority 3)
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'SK') THEN 'Seinäjoki-Helsinki'
+            -- Tampere-centric routes for the demo scope.
             WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'HKI') THEN 'Tampere-Helsinki'
             WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'SK')  THEN 'Tampere-Seinäjoki'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'LH')  THEN 'Helsinki-Lahti'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'RI')  THEN 'Helsinki-Riihimäki'
-            
-            -- Commuter / Local (Priority 4)
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'LEN') THEN 'Kehärata'
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'KLH') THEN 'Helsinki-Kauklahti'
-            
-            -- Specific logic for "Muu" analysis findings
-            WHEN list_contains(station_codes, 'HKI') AND list_contains(station_codes, 'ILR') THEN 'Helsinki-Ilmala' -- Empty trains?
+            WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'JY')  THEN 'Tampere-Jyväskylä'
+            WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'TKU') THEN 'Tampere-Turku'
+            WHEN list_contains(station_codes, 'TPE') AND list_contains(station_codes, 'OL')  THEN 'Tampere-Oulu'
             
             ELSE 'Muu'
         END as route_name

@@ -2,6 +2,10 @@
 -- Dimension for train types (IC, S, P, etc.)
 -- Source: Distinct types found in vr_raw
 
+/*
+    CTE: distinct_types
+    Goal: Collect unique train type codes from raw data.
+*/
 WITH distinct_types AS (
     SELECT DISTINCT trainType AS train_type_code
     FROM {{ ref('vr_raw') }}
@@ -11,6 +15,7 @@ WITH distinct_types AS (
 SELECT
     {{ dbt_utils.generate_surrogate_key(['train_type_code']) }} AS sk_train_type,
     train_type_code,
+    -- Map short codes to human-readable names for UI/tooling.
     CASE 
         WHEN train_type_code = 'IC'  THEN 'InterCity'
         WHEN train_type_code = 'S'   THEN 'Pendolino'

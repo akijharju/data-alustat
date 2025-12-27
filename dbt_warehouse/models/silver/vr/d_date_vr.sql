@@ -1,11 +1,32 @@
 -- d_date_vr
--- Simple date dimension.
--- Generates a range of dates covering the likely data period.
+-- Date dimension generated from VR data bounds.
 
-WITH date_spine AS (
+/*
+    CTE: date_bounds
+    Goal: Compute min/max dates present in the raw data.
+*/
+WITH date_bounds AS (
+  SELECT
+    -- Bound the date spine to the data actually present.
+    COALESCE(MIN(departureDate)::DATE, CURRENT_DATE) AS min_date,
+    COALESCE(MAX(departureDate)::DATE, CURRENT_DATE) AS max_date
+  FROM {{ ref('vr_raw') }}
+  WHERE departureDate IS NOT NULL
+),
+
+/*
+    CTE: date_spine
+    Goal: Generate a continuous date range for the dimension.
+*/
+date_spine AS (
   SELECT
       CAST(range AS DATE) AS date_day
-  FROM range(DATE '2025-01-01', DATE '2026-01-01', INTERVAL 1 DAY)
+  FROM range(
+    (SELECT min_date FROM date_bounds),
+    -- Add one day so the max date is included in the range.
+    (SELECT max_date FROM date_bounds) + INTERVAL 1 DAY,
+    INTERVAL 1 DAY
+  )
 )
 
 SELECT

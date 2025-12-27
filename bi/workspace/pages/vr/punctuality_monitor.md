@@ -5,10 +5,13 @@ title: Junaliikenteen Tilannekuva
 # Tilannekuva
 
 <Grid cols={1}>
-  <DateRange
-    name="dates"
+  <Dropdown
+    name="days"
     title="Aikaväli"
-    defaultValue={"Last 30 Days"}
+    data={day_ranges}
+    value="days"
+    label="label"
+    defaultValue={30}
   />
 </Grid>
 
@@ -20,34 +23,36 @@ title: Junaliikenteen Tilannekuva
     value="id"
     label="label"
     multiple={false}
-    defaultValue="ALL"
+    defaultValue="TPE-HKI"
   />
 </Grid>
 
+```day_ranges
+select 7 as days, 'Viimeiset 7 päivää' as label
+union all select 14 as days, 'Viimeiset 14 päivää'
+union all select 30 as days, 'Viimeiset 30 päivää'
+order by days
+```
+
 ```corridors
 with data as (
-    select 'ALL' as id, 'Kaikki kaukojunat' as label, '' as s1, '' as s2
-    union all select 'HKI-TPE', 'Päärata: Helsinki ↔ Tampere', 'HKI', 'TPE'
-    union all select 'TPE-SK',  'Päärata: Tampere ↔ Seinäjoki', 'TPE', 'SK'
-    union all select 'SK-OL',   'Päärata: Seinäjoki ↔ Oulu', 'SK', 'OL'
-    union all select 'HKI-SK',  'Päärata: Helsinki ↔ Seinäjoki', 'HKI', 'SK'
-    union all select 'HKI-TKU', 'Turun rata: Helsinki ↔ Turku', 'HKI', 'TKU'
-    union all select 'HKI-LH',  'Lahden rata: Helsinki ↔ Lahti', 'HKI', 'LH'
-    union all select 'TPE-JY',  'Keski-Suomi: Tampere ↔ Jyväskylä', 'TPE', 'JY'
+    select 'TPE-HKI' as id, 'Tampere ↔ Helsinki' as label, 'TPE' as s1, 'HKI' as s2
+    union all select 'TPE-SK', 'Tampere ↔ Seinäjoki', 'TPE', 'SK'
+    union all select 'TPE-JY', 'Tampere ↔ Jyväskylä', 'TPE', 'JY'
+    union all select 'TPE-TKU', 'Tampere ↔ Turku', 'TPE', 'TKU'
+    union all select 'TPE-OL', 'Tampere ↔ Oulu', 'TPE', 'OL'
 )
 select * from data
-order by (case when id='ALL' then 0 else 1 end), label
+order by label
 ```
 
 ```base_filtered
 SELECT t.* 
 FROM warehouse.g_punctuality_monitoring_vr t
 JOIN ${corridors} c ON c.id = '${inputs.corridor.value}'
-WHERE t.departure_date BETWEEN '${inputs.dates.start}' AND '${inputs.dates.end}'
-  AND (
-      c.id = 'ALL'
-      OR (t.route_stations LIKE '%' || c.s1 || '%' AND t.route_stations LIKE '%' || c.s2 || '%')
-  )
+-- Apply the selected corridor and rolling window.
+WHERE t.departure_date BETWEEN current_date - interval '${inputs.days.value}' day AND current_date
+  AND (t.route_stations LIKE '%' || c.s1 || '%' AND t.route_stations LIKE '%' || c.s2 || '%')
 ```
 
 ## KPI:t
@@ -59,6 +64,7 @@ WHERE t.departure_date BETWEEN '${inputs.dates.start}' AND '${inputs.dates.end}'
 ```kpis
 select
   count(*) as total_trains,
+  -- On-time rate = 1 - late share.
   1 - (sum(case when is_late_5min = 1 then 1 else 0 end)::double / count(*)) as on_time_rate_5min,
   avg(greatest(0, total_delay_minutes)) as avg_delay,
   quantile_cont(total_delay_minutes, 0.90) as p90_delay
@@ -96,6 +102,7 @@ from ${base_filtered}
 ```daily_trend
 select
   departure_date,
+  -- Daily averages for trend charts.
   avg(greatest(0, total_delay_minutes)) as avg_delay,
   1 - (sum(case when is_late_5min = 1 then 1 else 0 end)::double / count(*)) as on_time_rate_5min
 from ${base_filtered}
@@ -124,6 +131,7 @@ order by departure_date
 ```hourly_profile
 select
   arrival_hour,
+  -- Delay profile by arrival hour.
   avg(greatest(0, total_delay_minutes)) as avg_delay
 from ${base_filtered}
 group by arrival_hour
@@ -133,6 +141,7 @@ order by arrival_hour
 ```type_comparison
 select
   train_type_code,
+  -- On-time rate by train type.
   1 - (sum(case when is_late_5min = 1 then 1 else 0 end)::double / count(*)) as on_time_rate
 from ${base_filtered}
 group by train_type_code
@@ -166,6 +175,7 @@ select
   total_delay_minutes,
   scheduled_arrival_time
 from ${base_filtered}
+-- Focus on notable outliers for demo purposes.
 where total_delay_minutes > 15
 order by total_delay_minutes desc
 limit 50

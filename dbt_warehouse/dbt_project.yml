@@ -55,9 +55,6 @@ models:
         +schema: silver_jaateloauto
         +tags: ['jaateloauto']
 
-      common:
-        +schema: silver_common
-
       vr:
         +schema: silver_vr
 

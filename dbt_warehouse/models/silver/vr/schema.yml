@@ -39,6 +39,20 @@ models:
       - name: route_name
         description: Name of the route (e.g. Tampere-Helsinki).
 
+  - name: d_station_vr
+    description: Dimension for station codes found in VR data.
+    columns:
+      - name: sk_station
+        description: Surrogate key for station.
+        data_tests:
+          - unique
+          - not_null
+      - name: station_code
+        description: Station short code (e.g. TPE).
+        data_tests:
+          - unique
+          - not_null
+
   - name: f_train_routes_vr
     description: >
       Silver table identifying train routes and their total delays.
@@ -51,20 +65,23 @@ models:
         data_tests:
           - not_null
           - relationships:
-              to: ref('d_date_vr')
-              field: sk_date
+              arguments:
+                to: ref('d_date_vr')
+                field: sk_date
       - name: sk_train_type
         data_tests:
           - not_null
           - relationships:
-              to: ref('d_train_type_vr')
-              field: sk_train_type
+              arguments:
+                to: ref('d_train_type_vr')
+                field: sk_train_type
       - name: sk_route
         data_tests:
           - not_null
           - relationships:
-              to: ref('d_route_vr')
-              field: sk_route
+              arguments:
+                to: ref('d_route_vr')
+                field: sk_route
       - name: total_delay_minutes
       
   - name: f_train_stops_vr
@@ -72,6 +89,38 @@ models:
     columns:
       - name: train_number
         description: "Unique train identifier"
+      - name: sk_date
+        description: "Foreign key to d_date_vr"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('d_date_vr')
+                field: sk_date
+      - name: sk_train_type
+        description: "Foreign key to d_train_type_vr"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('d_train_type_vr')
+                field: sk_train_type
+      - name: sk_station
+        description: "Foreign key to d_station_vr"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('d_station_vr')
+                field: sk_station
+      - name: sk_route
+        description: "Foreign key to d_route_vr"
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('d_route_vr')
+                field: sk_route
       - name: station_code
         description: "Station short code (e.g. TPE)"
       - name: stop_type
@@ -81,3 +130,11 @@ models:
       - name: stop_sequence
         description: "Order of stops in the journey"
 
+  - name: f_commuter_routes_vr
+    description: "Detail-level mesh of all possible connections between stations for every train. Used by the route tool."
+    columns:
+      - name: train_number
+      - name: from_station
+      - name: to_station
+      - name: departure_delay_minutes
+        description: "How late the train left the origin station."

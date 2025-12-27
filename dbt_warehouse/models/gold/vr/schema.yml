@@ -18,7 +18,10 @@ models:
           - not_null
 
       - name: train_type
-        description: Train type.
+        description: Train type (human readable).
+
+      - name: train_type_code
+        description: Train type code.
 
       - name: route_name
         description: Route name (e.g. Tampere-Helsinki).
@@ -40,13 +43,7 @@ models:
 
       - name: arrival_weekday_iso
         description: ISO day of week (1=Monday ... 7=Sunday).
+        
+      - name: arrival_weekday_name
+        description: Day name of arrival (e.g. Monday).
   
-  - name: g_commuter_routes_vr
-    description: "Full mesh of all possible connections between stations for every train. Optimized for 'From X To Y' queries."
-    columns:
-      - name: train_number
-      - name: from_station
-      - name: to_station
-      - name: departure_delay_minutes
-        description: "How late the train left the origin station."
-
