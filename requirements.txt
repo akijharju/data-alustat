@@ -1,0 +1,4 @@
+dbt-duckdb>=1.9.6
+duckdb>=1.4.1
+ipykernel>=7.1.0
+requests>=2.32.5

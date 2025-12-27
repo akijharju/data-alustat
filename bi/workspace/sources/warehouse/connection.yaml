@@ -2,4 +2,5 @@
 name: warehouse
 type: duckdb
 options:
-  filename: warehouse.duckdb
+  filename: ../../../evidence-data/warehouse/warehouse.duckdb
+  initial_sql: "SET TimeZone='Europe/Helsinki';"

@@ -48,7 +48,7 @@ if __name__ == "__main__":
 
     print(f"[INFO] Fetching data from {start_date} to {end_date} for trucks {args.trucks}")
 
-    host = "http://localhost:8000"
+    host = "http://localhost:8001"
 
     for day, truck in date_trucks:
 

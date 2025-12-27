@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: g_punctuality_monitoring_vr
+    description: >
+      Gold table for punctuality monitoring dashboards.
+      Contains enriched route performance data with punctuality flags and time dimensions.
+
+    columns:
+      - name: train_number
+        description: Train number.
+        data_tests:
+          - not_null
+
+      - name: departure_date
+        description: Service date.
+        data_tests:
+          - not_null
+
+      - name: train_type
+        description: Train type.
+
+      - name: route_name
+        description: Route name (e.g. Tampere-Helsinki).
+
+      - name: total_delay_minutes
+        description: Total delay minutes at destination.
+
+      - name: is_late_5min
+        description: "Flag: 1 if delayed > 5 minutes, 0 otherwise."
+
+      - name: is_late_15min
+        description: "Flag: 1 if delayed > 15 minutes, 0 otherwise."
+
+      - name: is_early_or_on_time
+        description: "Flag: 1 if delay <= 0 minutes (early or on time), 0 otherwise."
+
+      - name: arrival_hour
+        description: Hour of scheduled arrival (0-23).
+
+      - name: arrival_weekday_iso
+        description: ISO day of week (1=Monday ... 7=Sunday).
+  
+  - name: g_commuter_routes_vr
+    description: "Full mesh of all possible connections between stations for every train. Optimized for 'From X To Y' queries."
+    columns:
+      - name: train_number
+      - name: from_station
+      - name: to_station
+      - name: departure_delay_minutes
+        description: "How late the train left the origin station."
+

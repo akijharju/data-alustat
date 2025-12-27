@@ -1,56 +1,19 @@
 ---
-title: Halojata!
+title: Liikenteen Täsmällisyysmonitori
 ---
 
-<Details title='Näin homma toimii!'>
+# Tervetuloa Liikennedatan Analytiikka-alustalle
 
-  This page can be found in your project at `/pages/index.md`. Make a change to the markdown file and save it to see the change take effect in your browser.
-</Details>
+Tämä alusta tarjoaa ajantasaista tietoa ja analyyseja eri liikennemuotojen täsmällisyydestä Suomessa. Alusta on jaettu kahteen pääosioon:
 
-```sql categories
-  select
-      category
-  from needful_things.orders
-  group by category
-```
+## 🍦 Jäätelöauto
+Jäätelöautojen aikataulujen toteutumisen seuranta.
+- **[Jäätelöauto-analyysi](/jäätelöauto/jaateloauto)**: Seuraa jäätelöautojen pysähdysaikojen täsmällisyyttä ja viiveitä eri alueilla.
 
-<Dropdown data={categories} name=category value=category>
-    <DropdownOption value="%" valueLabel="All Categories"/>
-</Dropdown>
+## 🚆 VR Junaliikenne
+Kattava seuranta VR:n kauko- ja lähiliikenteen täsmällisyydestä.
+- **[Tilannekuva](/vr/punctuality_monitor)**: Maanlaajuinen seuranta ja linjakohtaiset trendit.
+- **[Oma Reittityökalu](/vr/commuter)**: Työkalu yksittäisten matkareittien ja parhaiden matkustusaikojen analysointiin.
 
-<Dropdown name=year>
-    <DropdownOption value=% valueLabel="All Years"/>
-    <DropdownOption value=2019/>
-    <DropdownOption value=2020/>
-    <DropdownOption value=2021/>
-</Dropdown>
-
-```sql orders_by_category
-  select 
-      date_trunc('month', order_datetime) as month,
-      sum(sales) as sales_usd,
-      category
-  from needful_things.orders
-  where category like '${inputs.category.value}'
-  and date_part('year', order_datetime) like '${inputs.year.value}'
-  group by all
-  order by sales_usd desc
-```
-
-<BarChart
-    data={orders_by_category}
-    title="Sales by Month, {inputs.category.label}"
-    x=month
-    y=sales_usd
-    series=category
-/>
-
-## What's Next?
-- [Connect your data sources](settings)
-- Edit/add markdown files in the `pages` folder
-- Deploy your project with [Evidence Cloud](https://evidence.dev/cloud)
-
-## Get Support
-- Message us on [Slack](https://slack.evidence.dev/)
-- Read the [Docs](https://docs.evidence.dev/)
-- Open an issue on [Github](https://github.com/evidence-dev/evidence)
+---
+*Data päivittyy automaattisesti FinTrafficin ja Kotijäätelön avoimien rajapintojen kautta.*

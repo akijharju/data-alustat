@@ -1,8 +1,11 @@
 FROM node:18
 ARG WORKSPACE_DIR=/evidence-workspace 
 
+ENV TZ=Europe/Helsinki
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
 RUN apt-get update && apt-get install -y \
-    curl wget nano git xdg-utils dos2unix && \
+    curl wget nano git xdg-utils dos2unix tzdata && \
     npm install -g degit && \
     mkdir -p ${WORKSPACE_DIR} && \
     mkdir -p /evidence-bin && \

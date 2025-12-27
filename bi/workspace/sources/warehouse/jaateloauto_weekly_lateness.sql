@@ -1,1 +1,1 @@
-select * from dev_gold.jaateloauto_weekly_lateness
+select * from dev_gold_jaateloauto.jaateloauto_weekly_lateness

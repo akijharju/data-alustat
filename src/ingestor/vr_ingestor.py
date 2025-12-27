@@ -8,23 +8,26 @@ from pathlib import Path
 def parse_args():
     # Define command line arguments
     args = argparse.ArgumentParser()
-    args.add_argument("--start_date", "-s", type=str, required=True)
-    args.add_argument("--end_date", type=str, default=None)
+    args.add_argument("--start_date", "-s", type=str, default=None, help="YYYY-MM-DD. Defaults to 14 days ago.")
+    args.add_argument("--end_date", type=str, default=None, help="YYYY-MM-DD. Defaults to yesterday.")
     args.add_argument("--dry-run", action="store_true")
     return args.parse_args()
 
 
 
 # Date handling
-def generate_dates(start_date: str, end_date: str | None):
-    # Convert start date from string to date
-    start_dt = datetime.date.fromisoformat(start_date)
-
-    # If end date is not given, use yesterday
+def generate_dates(start_date: str | None, end_date: str | None):
+    # Default end date is yesterday
     if end_date is None:
         end_dt = datetime.date.today() - datetime.timedelta(days=1)
     else:
         end_dt = datetime.date.fromisoformat(end_date)
+
+    # Default start date is 14 days before today (rolling window)
+    if start_date is None:
+        start_dt = datetime.date.today() - datetime.timedelta(days=14)
+    else:
+        start_dt = datetime.date.fromisoformat(start_date)
 
     return start_dt, end_dt
 
@@ -94,3 +97,27 @@ if __name__ == "__main__":
             output_path.write_text(response.text)
 
         print(f"[OK] {day} -> {output_path}")
+
+    # --- TTL Cleanup ---
+    def cleanup_staging(staging_root: Path, days_to_keep: int = 14):
+        print(f"[INFO] Running TTL cleanup (keeping last {days_to_keep} days)...")
+        cutoff_date = datetime.date.today() - datetime.timedelta(days=days_to_keep)
+        
+        for item in staging_root.iterdir():
+            if item.is_dir():
+                try:
+                    # Expect directory names to be YYYY-MM-DD
+                    dir_date = datetime.date.fromisoformat(item.name)
+                    
+                    if dir_date < cutoff_date:
+                        if args.dry_run:
+                            print(f"[SIMULATION] Would delete {item}")
+                        else:
+                            print(f"[DELETE] Removing old data: {item}")
+                            import shutil
+                            shutil.rmtree(item)
+                except ValueError:
+                    # Skip directories that are not valid dates
+                    continue
+
+    cleanup_staging(STAGING_ROOT)

@@ -1,5 +1,5 @@
 services:
-  
+
   evidence-process:
     container_name: evidence-process
     build:
@@ -13,9 +13,12 @@ services:
       # cannot spot changes in files made in Windows (and synced to 
       # WSL2 file system.)
       #
+      #
       # In in Linux/macOS, you would:
-      # - ./bi/workspace:/evidence-workspace
+      - ./bi/workspace:/evidence-workspace
       - evidence_node_modules:/evidence-workspace/node_modules
+      - ./data:/evidence-data
+
     develop:
       watch:
         - action: sync
@@ -24,13 +27,12 @@ services:
           ignore:
             - node_modules/
 
-  
   dbt-docs:
     image: nginx
     volumes:
       - ./dbt_warehouse/target:/usr/share/nginx/html
     ports:
-      - "8080:80"
+      - "8082:82"
 
 volumes:
   evidence_node_modules:

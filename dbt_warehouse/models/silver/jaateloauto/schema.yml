@@ -13,17 +13,20 @@ models:
         description: "The operator identifier"
         data_tests:
           - accepted_values:
-              values: [1]
+              arguments:
+                values: [1]
       - name: operator_full_name
         description: "Full name of the truck operator"
         data_tests:
           - accepted_values:
-              values: ['Jäätelöauto']
+              arguments:
+                values: ['Jäätelöauto']
       - name: timetable_type
         description: "Type of timetable. Regular or something else."
         data_tests:
           - accepted_values:
-              values: ['REGULAR']
+              arguments:
+                values: ['REGULAR']
       - name: earliest_stop_time
         description: "Earliest stop time for this truck"
         data_tests:
@@ -82,14 +85,16 @@ models:
         description: "Type of timetable"
         data_tests:
           - accepted_values:
-              values: ['REGULAR']
+              arguments:
+                values: ['REGULAR']
       - name: stop_name
         description: "Name of the stop location"
       - name: stop_direction
         description: "Direction of the stop (ARRIVAL or DEPARTURE)"
         data_tests:
           - accepted_values:
-              values: ['ARRIVAL', 'DEPARTURE']
+              arguments:  
+                values: ['ARRIVAL', 'DEPARTURE']
       - name: stop_id
         description: "Identifier for the stop location"
         data_tests:

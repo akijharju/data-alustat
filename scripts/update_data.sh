@@ -1,26 +1,47 @@
-#!bin/bash
+#!/bin/bash
 
+# Exit on any error
 set -e
 
-# Check that the first argument exists. If not, print usage:
-if [ ~z "$1" ]; then
-    echo "Usage: $0 <start-date-ISO-format>"
-    exit 1
+echo "========================================"
+echo "🍦 Starting Jäätelöauto Data Pipeline"
+echo "========================================"
+
+# Get the project root directory (assuming script is in scripts/)
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJECT_ROOT"
+
+echo "📂 Project Root: $PROJECT_ROOT"
+
+# Check that the first argument exists (start date). If not, default to 7 days ago.
+START_DATE=$1
+if [ -z "$START_DATE" ]; then
+    START_DATE=$(date -d "7 days ago" +%Y-%m-%d)
+    echo "⚠️  No start date provided. Defaulting to: $START_DATE"
 fi
 
-# TODO: Run Python script to fetch new data up to yesterday
+echo "----------------------------------------"
+echo "📥 Step 1: Jäätelöauto Data Ingestion"
+echo "----------------------------------------"
+# Fetch data for trucks 1, 2, and 3
 uv run python3 src/ingestor/jaateloauto.py \
-    --start_date $1 \
+    --start_date "$START_DATE" \
     --trucks 1 2 3
 
-# Run the dbt commands
-cd dbt_warehouse
-uv run dbt run
-uv run dbt docs generate
-cd ..
+echo "----------------------------------------"
+echo "🏗️  Step 2: dbt Transformation & Tests"
+echo "----------------------------------------"
+cd "$PROJECT_ROOT/dbt_warehouse"
+uv run dbt run --select tag:jaateloauto
+uv run dbt test --select tag:jaateloauto
 
-# # Copy the duckdb database file to Evidence's sources directory
-SOURCE_FILE=data/warehouse/warehouse.duckdb
-DEST_FILE=bi/workspace/sources/warehouse/warehouse.duckdb
-mkdir -p bi/workspace/sources/warehouse/
-cp $SOURCE_FILE $DEST_FILE
+echo "----------------------------------------"
+echo "📊 Step 3: Refresh Evidence"
+echo "----------------------------------------"
+# No manual file copying needed, Evidence reads from the shared volume
+docker compose up -d evidence-process
+
+echo "========================================"
+echo "✅ Jäätelöauto Pipeline Completed!"
+echo "   Dashboard: http://localhost:3000/jäätelöauto/jaateloauto"
+echo "========================================"

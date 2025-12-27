@@ -1,190 +1,83 @@
 version: 2
 
 models:
-  - name: vr_timetable
-    description: >
-      Silver helper table created by unnesting timeTableRows from vr_raw.
-      One row per station event (ARRIVAL or DEPARTURE).
-      Contains the minimal fields needed for stop-level and punctuality analysis.
-
+  - name: d_date_vr
+    description: Simple date dimension generated for the project range.
     columns:
-      - name: sk_vr_timetable
-        description: >
-          Surrogate key for one timetable event row.
-          Hashed from sk_vr_train, station_short_code, event_type, and scheduled_time.
+      - name: sk_date
+        description: Surrogate key for date.
+        data_tests:
+          - unique
+          - not_null
+      - name: date_day
+        description: The calendar date.
         data_tests:
           - unique
           - not_null
 
+  - name: d_train_type_vr
+    description: Dimension for train types (IC, P, S, etc.).
+    columns:
+      - name: sk_train_type
+        description: Surrogate key for train type.
+        data_tests:
+          - unique
+          - not_null
+      - name: train_type_code
+        description: Code from API (e.g. IC).
+      - name: description
+        description: Human readable description.
+
+  - name: d_route_vr
+    description: Dimension for routes derived from station stops.
+    columns:
+      - name: sk_route
+        description: Surrogate key for route.
+        data_tests:
+          - unique
+          - not_null
+      - name: route_name
+        description: Name of the route (e.g. Tampere-Helsinki).
+
+  - name: f_train_routes_vr
+    description: >
+      Silver table identifying train routes and their total delays.
+      Normalized with FKs to dimensions.
+    columns:
       - name: train_number
-        description: Train number.
         data_tests:
           - not_null
-
-      - name: departure_date
-        description: Service date of the train.
+      - name: sk_date
         data_tests:
           - not_null
-
-      - name: operator_short_code
-        description: Operator short code (e.g. vr).
+          - relationships:
+              to: ref('d_date_vr')
+              field: sk_date
+      - name: sk_train_type
         data_tests:
           - not_null
-
-      - name: train_type
-        description: Train type code (e.g. IC, P, S).
+          - relationships:
+              to: ref('d_train_type_vr')
+              field: sk_train_type
+      - name: sk_route
         data_tests:
           - not_null
-
-      - name: train_category
-        description: Train category (e.g. Long-distance, Commuter).
-
-      - name: station_short_code
-        description: Station short code.
-        data_tests:
-          - not_null
-
-      - name: event_type
-        description: Event type at the station (ARRIVAL or DEPARTURE).
-        data_tests:
-          - not_null
-          - accepted_values:
-              values: ["ARRIVAL", "DEPARTURE"]
-
-      - name: commercial_stop
-        description: True if this is a commercial stop (passenger relevant stop).
-
-      - name: cancelled
-        description: True if this timetable row is cancelled.
-
-      - name: scheduled_time
-        description: Scheduled time of the event as TIMESTAMP.
-        data_tests:
-          - not_null
-
-      - name: actual_time
-        description: Actual time of the event as TIMESTAMP (can be null).
-
-      - name: difference_in_minutes
-        description: Delay in minutes provided by the API (can be null).
-
-  - name: f_stop_vr
-    description: >
-      Main Silver fact table for timetable reliability analysis.
-      One row per train stop at a station on a service day.
-      ARRIVAL and DEPARTURE are combined into the same row to match a "stop" concept.
-      Includes train_type for grouping by train type in later Gold models.
-
+          - relationships:
+              to: ref('d_route_vr')
+              field: sk_route
+      - name: total_delay_minutes
+      
+  - name: f_train_stops_vr
+    description: "Detailed view of every stop (arrival/departure) for every train. Used for route segment analysis."
     columns:
-      - name: sk_stop
-        description: >
-          Surrogate key for a stop. Hashed from train_number, departure_date,
-          operator_short_code and station_short_code.
-        data_tests:
-          - unique
-          - not_null
-
       - name: train_number
-        description: Train number.
-        data_tests:
-          - not_null
+        description: "Unique train identifier"
+      - name: station_code
+        description: "Station short code (e.g. TPE)"
+      - name: stop_type
+        description: "ARRIVAL or DEPARTURE"
+      - name: difference_minutes
+        description: "Delay in minutes (negative = early)"
+      - name: stop_sequence
+        description: "Order of stops in the journey"
 
-      - name: departure_date
-        description: Service date of the train.
-        data_tests:
-          - not_null
-
-      - name: operator_short_code
-        description: Operator short code (e.g. vr).
-        data_tests:
-          - not_null
-
-      - name: station_short_code
-        description: Station short code where the stop happened.
-        data_tests:
-          - not_null
-
-      - name: train_type
-        description: Train type code (e.g. IC, P, S).
-        data_tests:
-          - not_null
-
-      - name: train_category
-        description: Train category.
-
-      - name: scheduled_arrival_time
-        description: Scheduled arrival time (TIMESTAMP) at the station.
-
-      - name: actual_arrival_time
-        description: Actual arrival time (TIMESTAMP) at the station.
-
-      - name: arrival_delay_minutes
-        description: Arrival delay in minutes (difference_in_minutes from API).
-
-      - name: scheduled_departure_time
-        description: Scheduled departure time (TIMESTAMP) from the station.
-
-      - name: actual_departure_time
-        description: Actual departure time (TIMESTAMP) from the station.
-
-      - name: departure_delay_minutes
-        description: Departure delay in minutes (difference_in_minutes from API).
-
-  - name: d_train_vr
-    description: >
-      Train dimension table.
-      One row per train_number + departure_date + operator_short_code.
-      Provides stable train attributes (train_type, train_category) for joining and grouping.
-
-    columns:
-      - name: sk_train
-        description: >
-          Surrogate key for the train. Hashed from train_number, departure_date and operator_short_code.
-        data_tests:
-          - unique
-          - not_null
-
-      - name: train_number
-        description: Train number. Part of the natural key.
-        data_tests:
-          - not_null
-
-      - name: departure_date
-        description: Service date of the train. Part of the natural key.
-        data_tests:
-          - not_null
-
-      - name: operator_short_code
-        description: Operator short code (e.g. vr). Part of the natural key.
-        data_tests:
-          - not_null
-
-      - name: train_type
-        description: Train type code (e.g. IC, P, S).
-        data_tests:
-          - not_null
-
-      - name: train_category
-        description: Train category.
-
-      - name: commuter_line_id
-        description: Commuter line identifier (if available).
-
-      - name: cancelled
-        description: True if the train was cancelled (if available).
-
-      - name: running_currently
-        description: True if the train was running at the time of collection (if available).
-
-  - name: d_station_vr
-    description: >
-      Minimal station dimension table.
-      One row per unique station_short_code. This supports a star-schema structure
-      and makes it easy to extend station attributes later (name, location, etc.).
-
-    columns:
-      - name: station_short_code
-        description: Station short code. Natural key.
-        data_tests:
-          - not_null
-          - unique
