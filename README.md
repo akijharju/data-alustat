@@ -169,6 +169,10 @@ docker compose up -d
 
 ## Testaus ja dbt docs
 
+dbt-testit ajetaan skeemamäärityksistä `dbt_warehouse/models/**/schema.yml` ja ne kattavat mm.:
+- `not_null` ja `unique` avain- ja dimensiosarakkeille
+- `relationships` (FK-viitteet dimensioihin, esim. VR:n silver-malleissa)
+
 ### dbt test
 ```bash
 cd dbt_warehouse
