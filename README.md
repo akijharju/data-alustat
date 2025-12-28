@@ -1,8 +1,46 @@
 # Liikenteen Täsmällisyysmonitori
 
-Tämä projekti on moderni data-alusta, joka analysoi Suomen liikennemuotojen täsmällisyyttä avoimen datan perusteella. Nykyiset kokonaisuudet:
-- VR:n junaliikenne
-- Jäätelöautojen aikataulut
+Tämä projekti on moderni data-alusta, joka analysoi Suomen liikennemuotojen täsmällisyyttä avoimen datan perusteella.
+
+## Ongelma, tavoite ja scope
+
+**Ongelma:** Tampereelta lähtevien junien täsmällisyyttä on vaikea arvioida yhtenäisesti, koska data on hajallaan (JSON-payloadit ja aikaleimat) eikä analyysivalmista näkymää ole valmiiksi. Tavoitteena on vertailla aikataulun ja toteuman eroja sekä tunnistaa toistuvat myöhästymiset Tampereen lähtöjen näkökulmasta. Samalla on tärkeää, että tutkiminen onnistuu linjoilla molempiin suuntiin (esim. Tampere-Helsinki ja Helsinki-Tampere).
+
+**Tavoite:** Rakentaa toistettava pipeline, joka tuo raakadatan yhteen, normalisoi sen ja tuottaa yhtenäiset mittarit (esim. myöhästymisprosentit, viiveet, trendit). Lopputulos palvelee sekä dashboardeja että jatkoanalyysiä, ja logiikka on keskitetty dbt-malleihin.
+
+**Scope (kattava):**
+- **VR:n junaliikenne (ensisijainen fokus):** aikataulut vs. toteuma, viiveet, pysähdykset, reitti- ja vuorokohtainen analyysi.
+- **Jäätelöauto (esimerkki toisesta lähteestä):** pysähdysten aikataulun ja toteuman erot, viiveiden trendit.
+- **Rajaukset:** Demo korostaa Tampereeseen linkittyviä pääreittejä, mutta rakenne tukee laajennusta uusiin asemiin ja lähteisiin.
+- **Kohdeyleisö:** data-analyytikot ja päätöksentekijät, jotka tarvitsevat vakiomuotoisia mittareita ja selkeän polun lähteestä dashboardiin.
+
+## Dataflow: API -> JSON -> Bronze -> Silver -> Gold
+
+**Ingestion (API -> JSON):**
+- VR-ingestor (`src/ingestor/vr_ingestor.py`) hakee Digitraffic API:sta junien päiväkohtaiset aikataulu- ja toteumatiedot.
+- **Endpoint:** `https://rata.digitraffic.fi/api/v1/trains/{YYYY-MM-DD}`
+- **Tallennuspolku:** `data/lake/staging/vr/YYYY-MM-DD/live_trains.json`
+- **Aikajänne:** rolling window (oletus: viimeiset 30 päivää, loppupäivä = eilinen); vanhempi data siivotaan TTL-ajolla.
+
+**Bronze (raaka JSON -> taulut):**
+- `dbt_warehouse/models/bronze/vr/vr_raw.sql` lukee staging JSON -tiedostot DuckDB:hen `read_json`-funktiolla.
+- JSON säilytetään mahdollisimman muuttumattomana; `timeTableRows` jätetään nested JSON -muodossa silver-laajennusta varten.
+- Bronze on lähteen “yksi yhteen” -kerros, joka varmistaa replikoinnin ilman analytiikkaoletuksia.
+
+**Silver (mallinnus ja puhdistus):**
+- dbt muuntaa bronze-taulut analyysikelpoisiksi dimensioksi ja faktoiksi (`d_*`, `f_*`).
+- Keskeiset mallit VR:lle:
+  - `d_date_vr`, `d_station_vr`, `d_route_vr`, `d_train_type_vr`
+  - `f_train_stops_vr` (stop-grain, JSON puretaan stop-tasolle)
+  - `f_train_routes_vr` (reittikohtaiset faktat)
+  - `f_commuter_routes_vr` (reittiparit Reittityökaluun)
+- Silverissä tehdään puhdistus, deduplikointi, aikaleimamuunnokset (Suomen aika) ja liiketoimintasäännöt (viiveet, myöhässä-flagit).
+
+**Gold (aggregaatit ja mittarit):**
+- Gold-kerros tuottaa dashboardeille valmiit aggregaatit ja KPI:t.
+- Esimerkkejä:
+  - `g_punctuality_monitoring_vr` (junaliikenteen mittarit)
+  - `jaateloauto_weekly_lateness` (jäätelöauton viivetrendit)
 
 ## Sisällysluettelo
 1. [Arkkitehtuuri](#arkkitehtuuri)
@@ -24,12 +62,12 @@ Projekti noudattaa medallion-arkkitehtuuria (bronze/silver/gold):
 
 Pipeline:
 1) **Ingestion**: Python-skriptit hakevat datan API:sta data lakeen.
-2) **Load**: raakadata ladataan DuckDB:hen.
+2) **Load**: raakadata ladataan ja muokataan DuckDB:hen.
 3) **Transform**: dbt rakentaa bronze/silver/gold taulut.
-4) **BI**: Evidence lukee DuckDB:sta ja renderoi dashboardit.
+4) **BI**: Evidence tekee SQL-kyselyt DuckDB:sta ja renderoi dashboardit.
 
 Data-ikkuna:
-- VR-ingestori hakee oletuksena viimeiset 30 päivää (rolling window) ja siivoaa vanhemmat.
+- VR-ingestion työkalu hakee oletuksena viimeiset 30 päivää (rolling window) ja siivoaa vanhemmat.
 
 ![arkkitehtuuri](images/data_alustat.png)
 
@@ -38,7 +76,7 @@ Data-ikkuna:
 ## Ominaisuudet
 
 ### 🚆 VR Junaliikenne
-- **Tilannekuva**: tamperelaisiin pääreitteihin rajattu seuranta ja trendit.
+- **Tilannekuva**: Tampereen asemaan linkittyvien pääreittien rajattu seuranta ja trendit.
 - **Oma reittityökalu**: asemakohtainen haku, parhaat matkustusajat ja junakohtaiset luotettavuusarviot.
 - **Aikavyöhyke**: ajat näytetään Suomen ajassa (DST-tietoinen).
 

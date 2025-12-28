@@ -28,7 +28,7 @@ uv run dbt test
 uv run dbt docs generate
 
 echo "----------------------------------------"
-echo "📊 Step 3: Start/Update Evidence (Docker)"
+echo "📊 Step 3: Start/Update dbt docs/Evidence (Docker)"
 echo "----------------------------------------"
 # Run in detached mode (-d) so the script finishes but Evidence stays up
 # --build ensures any new changes to the container are picked up if needed

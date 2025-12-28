@@ -58,6 +58,7 @@ select
     train_type_code || ' ' || CAST(train_number AS INTEGER) as train_name,
     departure_date,
     scheduled_departure,
+    strftime(scheduled_departure, '%H:%M') as scheduled_departure_time,
     CAST(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END AS DOUBLE) as departure_delay_minutes,
     scheduled_arrival,
     stops_in_between
@@ -73,7 +74,9 @@ order by scheduled_departure desc
 select 
     count(*) as total_trains,
     -- Negative delays are treated as on-time (0).
-    avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END)::double as avg_delay_minutes
+    avg(CASE WHEN departure_delay_minutes IS NULL THEN NULL ELSE GREATEST(0, departure_delay_minutes) END)::double as avg_delay_minutes,
+    avg(CAST(late_departure_5min AS DOUBLE)) as late_departure_5min_share,
+    avg(CAST(late_departure_15min AS DOUBLE)) as late_departure_15min_share
 from warehouse.f_commuter_routes_vr
 where from_station = '${inputs.from_station.value}'
   and to_station = '${inputs.to_station.value}'
@@ -97,7 +100,19 @@ where from_station = '${inputs.from_station.value}'
   <BigValue 
     data={kpi_stats} 
     value=total_trains 
-    title="Junia (30 pv)" 
+    title="Junia" 
+  />
+  <BigValue
+    data={kpi_stats}
+    value=late_departure_5min_share
+    title="Myöhässä >5 min"
+    fmt="percent"
+  />
+  <BigValue
+    data={kpi_stats}
+    value=late_departure_15min_share
+    title="Myöhässä >15 min"
+    fmt="percent"
   />
 </Grid>
 
@@ -192,6 +207,6 @@ limit 10
 <DataTable data={commuter_data} search=true rows=10>
   <Column id=departure_date title="Päivä" />
   <Column id=train_name title="Juna" />
-  <Column id=scheduled_departure title="Aikataulu (Lähtö)" />
+  <Column id=scheduled_departure_time title="Aikataulu (Lähtö)" />
   <Column id=departure_delay_minutes title="Myöhässä (min)" align=right />
 </DataTable>
