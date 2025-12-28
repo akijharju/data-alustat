@@ -1,23 +1,23 @@
 # Liikenteen Täsmällisyysmonitori
 
-Tämä projekti on moderni data-alusta, joka analysoi Suomen liikennemuotojen täsmällisyyttä avoimen datan perusteella.
+Tämä projekti on moderni data-alusta, joka analysoi liikennemuotojen täsmällisyyttä avoimen datan perusteella.
 
 ## Ongelma, tavoite ja scope
 
-**Ongelma:** Tampereelta lähtevien junien täsmällisyyttä on vaikea arvioida yhtenäisesti, koska data on hajallaan (JSON-payloadit ja aikaleimat) eikä analyysivalmista näkymää ole valmiiksi. Tavoitteena on vertailla aikataulun ja toteuman eroja sekä tunnistaa toistuvat myöhästymiset Tampereen lähtöjen näkökulmasta. Samalla on tärkeää, että tutkiminen onnistuu linjoilla molempiin suuntiin (esim. Tampere-Helsinki ja Helsinki-Tampere).
+**Ongelma:** Tampereelta lähtevien junien täsmällisyyttä on vaikea arvioida yhtenäisesti, koska data on hajallaan (JSON-payloadit ja aikaleimat) eikä analyysivalmista näkymää ole valmiina. Tavoitteena on vertailla aikataulun ja sen toteuman eroja sekä tunnistaa toistuvat myöhästymiset Tampereen lähtöjen näkökulmasta. Samalla on tärkeää, että tutkiminen onnistuu linjoilla molempiin suuntiin (esim. Tampere-Helsinki ja Helsinki-Tampere).
 
 **Tavoite:** Rakentaa toistettava pipeline, joka tuo raakadatan yhteen, normalisoi sen ja tuottaa yhtenäiset mittarit (esim. myöhästymisprosentit, viiveet, trendit). Lopputulos palvelee sekä dashboardeja että jatkoanalyysiä, ja logiikka on keskitetty dbt-malleihin.
 
-**Scope (kattava):**
+**Scope:**
 - **VR:n junaliikenne (ensisijainen fokus):** aikataulut vs. toteuma, viiveet, pysähdykset, reitti- ja vuorokohtainen analyysi.
 - **Jäätelöauto (esimerkki toisesta lähteestä):** pysähdysten aikataulun ja toteuman erot, viiveiden trendit.
 - **Rajaukset:** Demo korostaa Tampereeseen linkittyviä pääreittejä, mutta rakenne tukee laajennusta uusiin asemiin ja lähteisiin.
-- **Kohdeyleisö:** data-analyytikot ja päätöksentekijät, jotka tarvitsevat vakiomuotoisia mittareita ja selkeän polun lähteestä dashboardiin.
+- **Kohdeyleisö:** organisaation työntekijät, data-analyytikot ja päätöksentekijät, jotka tarvitsevat vakiomuotoisia mittareita ja selkeän polun lähteestä dashboardiin.
 
 ## Dataflow: API -> JSON -> Bronze -> Silver -> Gold
 
 **Ingestion (API -> JSON):**
-- VR-ingestor (`src/ingestor/vr_ingestor.py`) hakee Digitraffic API:sta junien päiväkohtaiset aikataulu- ja toteumatiedot.
+- VR-ingestor (`src/ingestor/vr_ingestor.py`) hakee Digitraffic API:sta junien päiväkohtaiset tiedot.
 - **Endpoint:** `https://rata.digitraffic.fi/api/v1/trains/{YYYY-MM-DD}`
 - **Tallennuspolku:** `data/lake/staging/vr/YYYY-MM-DD/live_trains.json`
 - **Aikajänne:** rolling window (oletus: viimeiset 30 päivää, loppupäivä = eilinen); vanhempi data siivotaan TTL-ajolla.
