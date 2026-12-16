@@ -157,7 +157,7 @@ uv run src/ingestor/jaateloauto.py
 2) dbt:
 ```bash
 cd dbt_warehouse
-uv run dbt run --select tag:vr
+uv run dbt run --select path:models/bronze/vr path:models/silver/vr path:models/gold/vr
 uv run dbt test
 ```
 3) Evidence:
