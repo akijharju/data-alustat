@@ -46,6 +46,7 @@ models:
 
       vr:
         +schema: bronze_vr
+        +tags: ['vr']
 
     silver:
       +materialized: table
@@ -57,6 +58,7 @@ models:
 
       vr:
         +schema: silver_vr
+        +tags: ['vr']
 
     gold:
       +materialized: table
@@ -68,3 +70,4 @@ models:
 
       vr:
         +schema: gold_vr
+        +tags: ['vr']
