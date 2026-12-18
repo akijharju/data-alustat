@@ -1,0 +1,89 @@
+# Builds the train dashboards as a static Evidence site and publishes it to
+# GitHub Pages. Runs daily so the demo always shows the latest 30 days.
+name: Live demo
+
+on:
+  schedule:
+    # 04:30 UTC = 06:30/07:30 Finnish time, after the previous day is complete.
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deployments at once, but let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  TZ: Europe/Helsinki
+  # The site is served from akijharju.github.io/data-alustat/.
+  BASE_PATH: /data-alustat
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Fetch train data (last 30 days)
+        run: uv run src/ingestor/vr_ingestor.py
+
+      - name: Build and test dbt models
+        working-directory: dbt_warehouse
+        run: |
+          uv run dbt deps
+          uv run dbt build --select tag:vr
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: bi/workspace/package-lock.json
+
+      - name: Install Evidence
+        working-directory: bi/workspace
+        run: npm ci
+
+      # These changes exist only in the CI checkout, so the local Docker
+      # setup keeps working unchanged.
+      - name: Prepare demo pages
+        working-directory: bi/workspace
+        run: |
+          # The demo shows only the train dashboards.
+          rm -rf "pages/jäätelöauto" sources/needful_things sources/warehouse/jaateloauto_weekly_lateness.sql
+          cp ../demo/index.md pages/index.md
+          printf '\ndeployment:\n  basePath: %s\n' "$BASE_PATH" >> evidence.config.yaml
+          # connection.yaml expects the warehouse where Docker mounts it.
+          mkdir -p ../evidence-data/warehouse
+          cp ../../data/warehouse/warehouse.duckdb ../evidence-data/warehouse/
+
+      - name: Build Evidence site
+        working-directory: bi/workspace
+        run: |
+          npm run sources
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: bi/workspace/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

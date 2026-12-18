@@ -1,5 +1,16 @@
-# Python caches
+# Python caches and virtual environment
 __pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# dbt logs from runs started in the project root
+logs/
+
+# Warehouse copy made for Evidence in the live demo workflow
+bi/evidence-data/
+
+# OS clutter
+.DS_Store
 
 # Raw data lake
 data/lake/staging/**/*
